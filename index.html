@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>討論技巧攻防戰</title>
+    <style>
+        :root {
+            --switch-red: #ff3c28;
+            --switch-blue: #0ab9e6;
+            --dark-bg: #2d2d2d;
+            --screen-bg: #f0f0f0;
+            --text-color: #333;
+            --highlight: #ffd700;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1a1a1a;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* Switch Console Frame */
+        .switch-console {
+            display: flex;
+            width: 95vw;
+            max-width: 1200px;
+            height: 90vh;
+            background: #000;
+            border-radius: 30px;
+            padding: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        /* Joy-Cons */
+        .joy-con {
+            width: 110px;
+            border-radius: 20px 0 0 20px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .joy-con.left { background: var(--switch-blue); margin-right: 5px; }
+        .joy-con.right { background: var(--switch-red); margin-left: 5px; border-radius: 0 20px 20px 0; }
+
+        /* Buttons Styling */
+        .d-pad { position: relative; width: 90px; height: 90px; margin-bottom: 20px; }
+        .btn { position: absolute; background: #222; width: 25px; height: 25px; border-radius: 4px; cursor: pointer; box-shadow: 0 2px 0 #111; }
+        .btn:active { transform: translateY(2px); box-shadow: none; }
+        .btn-up { top: 0; left: 32.5px; } .btn-down { bottom: 0; left: 32.5px; }
+        .btn-left { top: 32.5px; left: 0; } .btn-right { top: 32.5px; right: 0; }
+
+        .action-btns { position: relative; width: 90px; height: 90px; margin-top: 20px; }
+        .btn-round { position: absolute; background: #222; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; color: #555; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 12px; box-shadow: 0 3px 0 #111; }
+        .btn-round:active { transform: translateY(3px); box-shadow: none; }
+        .btn-x { top: 0; left: 30px; } .btn-b { bottom: 0; left: 30px; }
+        .btn-y { top: 30px; left: 0; } .btn-a { top: 30px; right: 0; }
+        .stick { width: 40px; height: 40px; background: #222; border-radius: 50%; border: 2px solid #111; margin: 20px; }
+
+        /* Screen Area */
+        .screen-container {
+            flex-grow: 1;
+            background: var(--screen-bg);
+            color: var(--text-color);
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: var(--dark-bg);
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            height: 50px;
+            z-index: 50;
+        }
+
+        .score-container { color: var(--highlight); font-size: 1.5em; text-shadow: 1px 1px 0 #000; }
+
+        /* Dashboard (Menu) */
+        #dashboard {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-auto-rows: min-content;
+            gap: 15px;
+            overflow-y: auto;
+            height: 100%;
+            z-index: 10;
+        }
+
+        .game-card {
+            background: white;
+            border-radius: 15px;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            border: 4px solid transparent;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: 160px;
+            position: relative;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: transform 0.1s;
+        }
+
+        .game-card.focused { 
+            border-color: var(--switch-blue); 
+            transform: scale(1.05); 
+            box-shadow: 0 0 15px var(--switch-blue); 
+            z-index: 20;
+        }
+        
+        .card-icon { font-size: 2.5em; margin-bottom: 5px; }
+        .card-title { font-weight: bold; font-size: 1em; color: #333; }
+        .card-status { font-size: 0.8em; color: #888; }
+        .card-trophy { color: gold; font-size: 1.5em; display: none; position: absolute; top: 5px; right: 5px;}
+        .game-card.completed .card-trophy { display: block; }
+
+        /* Scenes */
+        #learning-scene, #vocab-scene, #sentence-scene, #jyutping-scene {
+            display: none;
+            padding: 20px;
+            height: calc(100% - 70px);
+            overflow-y: auto;
+            background: white;
+            z-index: 20;
+        }
+
+        .formula-box {
+            background: #eef;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            text-align: center;
+            font-size: 1.1em;
+            border-left: 5px solid var(--switch-blue);
+        }
+
+        .skills-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .skill-btn, .vocab-btn, .sentence-btn, .jp-btn {
+            background: var(--dark-bg);
+            color: white;
+            border: 3px solid transparent;
+            padding: 10px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.2s;
+            text-align: center;
+        }
+
+        /* Vocab Button Enhanced */
+        .vocab-btn { 
+            background: #fff; 
+            color: #333; 
+            border: 2px solid #ccc; 
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 8px;
+        }
+        .vocab-text { font-size: 1.1em; font-weight: bold; }
+        .vocab-jp { font-size: 0.8em; color: #666; margin-top: 4px; }
+        
+        /* Sentence Button Enhanced for Jyutping */
+        .sentence-btn { 
+            background: #fff; 
+            color: #333; 
+            border: 2px solid var(--switch-red); 
+            font-size: 1.1em; 
+            text-align: left;
+            padding: 15px;
+            display: flex;
+            flex-direction: column; /* Stack text and JP */
+            align-items: flex-start;
+            justify-content: center;
+        }
+        .sent-text { font-weight: bold; margin-bottom: 5px; }
+        .sent-text::before { content: '💬 '; font-size: 1em; }
+        .sent-jp { font-size: 0.75em; color: #666; font-family: 'Segoe UI', sans-serif; }
+
+        /* Jyutping Buttons */
+        .jp-btn {
+            background: #f0f8ff;
+            color: #333;
+            border: 1px solid #aaa;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 10px;
+            min-height: 120px;
+        }
+        .jp-header { border-bottom: 1px solid #ddd; width: 100%; padding-bottom: 5px; margin-bottom: 5px; text-align: center; }
+        .jp-symbol { font-weight: bold; font-size: 1.6em; color: var(--switch-blue); line-height: 1; }
+        .jp-word { font-size: 1em; font-weight: bold; color: #000; }
+        .jp-examples-box { font-size: 0.75em; color: #555; text-align: center; line-height: 1.3; width: 100%; }
+        .jp-ex-item { display: block; margin-top: 2px; }
+
+        .skill-btn.focused, .vocab-btn.focused, .sentence-btn.focused, .jp-btn.focused {
+            border-color: var(--switch-blue);
+            background: #eee;
+            color: #000;
+            transform: scale(1.05);
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+            z-index: 5;
+        }
+        
+        .skill-btn.focused { background: #444; color: white; border-color: var(--switch-red); }
+
+        .example-display {
+            background: #f9f9f9;
+            border: 2px dashed #ccc;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            min-height: 120px;
+            font-size: 0.95em;
+            line-height: 1.5;
+        }
+
+        .start-game-btn {
+            background: linear-gradient(45deg, var(--switch-blue), var(--switch-red));
+            color: white;
+            border: 3px solid white;
+            padding: 10px 30px;
+            border-radius: 30px;
+            font-size: 1.3em;
+            cursor: pointer;
+            display: block;
+            margin: 10px auto;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .start-game-btn.focused { box-shadow: 0 0 15px yellow; transform: scale(1.1); }
+
+        /* Game Interface - BLACK BACKGROUND */
+        #game-interface {
+            display: none;
+            height: calc(100% - 70px);
+            background-color: #000;
+            position: relative;
+            overflow: hidden;
+            z-index: 20;
+        }
+
+        .question-box {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            padding: 10px;
+            text-align: center;
+            font-size: 1.1em;
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 85%;
+            border-radius: 10px;
+            border: 3px solid var(--switch-blue);
+            z-index: 100;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(255,255,255,0.2);
+        }
+
+        /* Zombie Targets */
+        .zombie-target {
+            position: absolute;
+            width: 110px;
+            height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            cursor: crosshair;
+            z-index: 10;
+        }
+
+        .zombie-head {
+            font-size: 4em;
+            line-height: 1;
+            z-index: 2;
+            transition: transform 0.2s;
+            filter: drop-shadow(2px 4px 6px black);
+        }
+
+        .zombie-target.targeted .zombie-head {
+            transform: scale(1.3);
+            filter: drop-shadow(0 0 15px red);
+        }
+        
+        .zombie-target.targeted::after {
+            content: '🎯';
+            position: absolute;
+            font-size: 2.5em;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+        }
+
+        .zombie-label {
+            background: rgba(255, 255, 255, 0.9);
+            color: black;
+            padding: 4px 8px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 0.8em;
+            text-align: center;
+            border: 2px solid var(--switch-red);
+            margin-bottom: 5px;
+            max-width: 120px;
+            word-wrap: break-word;
+            z-index: 3;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+
+        /* Result Screen */
+        #result-screen {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            background: white;
+            height: 100%;
+            overflow-y: auto;
+            z-index: 30;
+        }
+
+        .result-table {
+            width: 90%;
+            margin: 10px auto;
+            border-collapse: collapse;
+            font-size: 0.9em;
+        }
+
+        .result-table th, .result-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+
+        .result-table th { background: var(--dark-bg); color: white; }
+
+        /* Effects */
+        .bang {
+            position: absolute;
+            font-size: 3em;
+            pointer-events: none;
+            animation: pop 0.3s forwards;
+            z-index: 200;
+        }
+        @keyframes pop { 0%{transform:scale(0.5);opacity:1} 100%{transform:scale(1.5);opacity:0} }
+
+        .key-hint { position: absolute; bottom: 10px; right: 20px; color: #fff; font-size: 0.8em; background:rgba(0,0,0,0.5); padding:5px; border-radius:5px; z-index: 100;}
+
+        .shake-screen { animation: shake 0.4s; }
+        @keyframes shake { 0% { transform: translate(0,0); } 25% { transform: translate(5px,0); } 75% { transform: translate(-5px,0); } 100% { transform: translate(0,0); } }
+
+        .vocab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; padding-bottom: 20px; }
+        .vocab-category { grid-column: 1 / -1; margin-top: 15px; border-bottom: 2px solid #eee; padding-bottom: 5px; color: var(--switch-blue); }
+        
+        /* Sentence Grid with Categories */
+        .sentence-grid { display: grid; grid-template-columns: 1fr; gap: 10px; padding-bottom: 20px; }
+        .sentence-category { margin-top: 20px; font-weight: bold; color: var(--switch-blue); border-bottom: 2px solid #ddd; padding-bottom: 5px; margin-bottom: 10px; }
+
+        /* Jyutping Grid */
+        .jp-section-title { margin-top: 25px; margin-bottom:10px; font-weight: bold; border-left: 5px solid var(--switch-red); padding-left: 10px; font-size: 1.1em; color: #333; background:#eee; padding:5px; }
+        .jp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 5px; }
+
+    </style>
+</head>
+<body>
+
+<div class="switch-console">
+    <div class="joy-con left">
+        <div class="stick"></div>
+        <div class="d-pad">
+            <div class="btn btn-up" onclick="handleInput('UP')"></div>
+            <div class="btn btn-left" onclick="handleInput('LEFT')"></div>
+            <div class="btn btn-right" onclick="handleInput('RIGHT')"></div>
+            <div class="btn btn-down" onclick="handleInput('DOWN')"></div>
+        </div>
+        <div style="width: 20px; height: 20px; background: #333; margin-top: auto; margin-bottom: 10px;"></div>
+    </div>
+
+    <div class="screen-container">
+        <div class="header">
+            <div>討論技巧攻防戰</div>
+            <div id="game-status" style="display:none;">
+                <span class="score-container">得分: 0</span>
+            </div>
+        </div>
+
+        <div id="dashboard"></div>
+
+        <div id="learning-scene">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2 id="scene-title" style="color: var(--switch-blue); margin:10px 0;"></h2>
+                <div style="color: #666; font-size:0.8em;">按 [B] 返回</div>
+            </div>
+            <div class="formula-box" id="scene-formula"></div>
+            <h3>💡 學習技能 (十字鍵選擇，A 鍵學習)</h3>
+            <div class="skills-grid" id="skill-buttons"></div>
+            <div class="example-display" id="example-content">
+                <p>👈 請使用方向鍵選擇技能，按 A 鍵學習</p>
+            </div>
+            <button id="start-btn" class="start-game-btn" onclick="startShooterGame()">🧟 開始射擊特訓 (按 A)</button>
+        </div>
+
+        <div id="vocab-scene">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2 style="color: var(--switch-blue); margin:10px 0;">📖 詞彙練習室</h2>
+                <div style="color: #666; font-size:0.8em;">按 [A] 朗讀 (粵語), [B] 返回</div>
+            </div>
+            <p>點擊詞彙卡片聆聽廣東話發音：</p>
+            <div class="vocab-grid" id="vocab-container"></div>
+        </div>
+
+        <div id="sentence-scene">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2 style="color: var(--switch-red); margin:10px 0;">💬 短句訓練營</h2>
+                <div style="color: #666; font-size:0.8em;">按 [A] 朗讀 (粵語), [B] 返回</div>
+            </div>
+            <p>八大技巧常用短句練習 (廣東話口語)：</p>
+            <div id="sentence-container"></div>
+        </div>
+
+        <div id="jyutping-scene">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2 style="color: #9c27b0; margin:10px 0;">🔤 粵拼教室</h2>
+                <div style="color: #666; font-size:0.8em;">按 [A] 朗讀示範字, [B] 返回</div>
+            </div>
+            <p>點擊方塊聆聽示範字發音：</p>
+            <div id="jyutping-container"></div>
+        </div>
+
+        <div id="game-interface">
+            <div class="question-box" id="game-question"></div>
+            <div id="target-container"></div>
+            <div class="key-hint">十字鍵切換目標，A 鍵射擊 (答對+2, 答錯-1)</div>
+        </div>
+
+        <div id="result-screen">
+            <h1>🏆 成績單 🏆</h1>
+            <h2 id="total-score-display">總分: 0</h2>
+            <table class="result-table">
+                <thead><tr><th>場景</th><th>狀態</th><th>得分</th></tr></thead>
+                <tbody id="score-body"></tbody>
+            </table>
+            <button id="home-btn" class="start-game-btn focused" onclick="goHome()">返回主選單 (按 A)</button>
+        </div>
+    </div>
+
+    <div class="joy-con right">
+        <div class="action-btns">
+            <div class="btn-round btn-x">X</div>
+            <div class="btn-round btn-y">Y</div>
+            <div class="btn-round btn-a" onclick="handleInput('A')">A</div>
+            <div class="btn-round btn-b" onclick="handleInput('B')">B</div>
+        </div>
+        <div class="stick" style="margin-top:20px;"></div>
+        <div style="width: 20px; height: 20px; background: #333; margin-top: auto; margin-bottom: 10px; border-radius:50%"></div>
+    </div>
+</div>
+
+<script>
+    // --- AUDIO SYSTEM (Web Audio API) ---
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playClickSound() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.1);
+    }
+
+    function playCorrectSound() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1000, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(2000, audioCtx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.2);
+    }
+
+    function playWrongSound() {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+        osc.frequency.linearRampToValueAtTime(100, audioCtx.currentTime + 0.2);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.3);
+    }
+
+    document.addEventListener('click', (e) => {
+        if (e.target.closest('.game-card, .skill-btn, .vocab-btn, .sentence-btn, .jp-btn, .start-game-btn, .btn, .btn-round')) {
+            playClickSound();
+        }
+    });
+
+    // --- DATA ---
+    const scenesData = [
+        {
+            id: 0,
+            title: "技巧一：開場白",
+            icon: "🎤",
+            zombieFilter: "none",
+            formula: "👋 打招呼 + 📌 確認題目 + 🎯 列出三大準則 (學生需要、可行性、吸引力) + 🎤 邀請發言",
+            skills: [
+                {
+                    name: "平衡考量型",
+                    pattern: "建議大家同時考量 [標準1]、[標準2] 及 [標準3]。",
+                    example: "【技巧運用：平衡考量型】各位同事大家好。為了增進學生對職場的了解，我們要同時考量活動是否切合**學生需要**、**舉辦的可行性**，以及對同學的**吸引力**。大家覺得哪個方案比較好？"
+                },
+                {
+                    name: "成功要素型",
+                    pattern: "一個成功的活動，必須在 [標準1]、[標準2] 和 [標準3] 之間取得平衡。",
+                    example: "【技巧運用：成功要素型】各位好，我相信一個成功的職場活動，必須在**學生需要**、**舉辦的可行性**和**吸引力**這三方面取得平衡。請問大家有什麼建議？"
+                },
+                {
+                    name: "篩選標準型",
+                    pattern: "篩選方案時，必須通過 [標準1]、[標準2] 及 [標準3] 的審視。",
+                    example: "【技巧運用：篩選標準型】大家好...我們篩選方案時，必須通過**學生需要**、**舉辦的可行性**及**吸引力**這三大指標的審視。大家認為這三個選擇中，哪一個表現最好？"
+                }
+            ],
+            quiz: [
+                { q: "建議大家同時考量學生需要、可行性及_____。", a: "吸引力", opts: ["吸引力", "個人興趣", "老師喜好"] },
+                { q: "我們需要在這三方面取得_____。", a: "平衡", opts: ["平衡", "衝突", "極端"] },
+                { q: "方案必須通過三大指標的_____。", a: "審視", opts: ["審視", "忽視", "嘲笑"] },
+                { q: "討論時要考慮活動在校內舉辦的_____。", a: "可行性", opts: ["可行性", "知名度", "昂貴度"] }
+            ]
+        },
+        {
+            id: 1,
+            title: "技巧二：同意與補充",
+            icon: "👍",
+            zombieFilter: "hue-rotate(90deg)", 
+            formula: "🤝 讚賞/確認 (複述) + 📍 引用細節 (資料內容) + ➕ 補充優勢",
+            skills: [
+                {
+                    name: "深層次共鳴型",
+                    pattern: "英雄所見略同 / 不謀而合 + 引用細節 + 補充優勢",
+                    example: "【技巧運用：深層次共鳴型】**英雄所見略同**！我非常認同你選擇**活動一(參觀)**。特別是可以參觀**機電工程署總部大樓**的**汽車工場和電子工場**，這正正切合了學生**了解工程行業實況的需要**。"
+                },
+                {
+                    name: "增值延伸型",
+                    pattern: "正如你所言 + 與此同時 / 錦上添花 + 額外好處",
+                    example: "【技巧運用：增值延伸型】**正如你所言**，**活動二(座談會)**包含**模擬面試**能訓練技巧。**與此同時**，因為有**三位不同行業的校友**分享，這比單一參觀更能照顧不同興趣的同學，大大提升**吸引力**。"
+                }
+            ],
+            quiz: [
+                { q: "活動一參觀機電署的_____，能讓學生大開眼界。", a: "汽車及電子工場", opts: ["汽車及電子工場", "飯堂", "辦公室"] },
+                { q: "活動二除了座談，還包含_____，非常實用。", a: "模擬面試", opts: ["模擬面試", "抽獎環節", "考試"] },
+                { q: "你指出這一點非常_____，切合了吸引力考量。", a: "有見地", opts: ["有見地", "有問題", "有保留"] },
+                { q: "活動二邀請了_____分享，比單一參觀更全面。", a: "不同行業校友", opts: ["不同行業校友", "老師", "家長"] }
+            ]
+        },
+        {
+            id: 2,
+            title: "技巧三：比較與論證",
+            icon: "⚖️",
+            zombieFilter: "hue-rotate(180deg)", 
+            formula: "🆚 B的優點 (複述) + 轉折 + 比較詞 + A的優勢",
+            skills: [
+                {
+                    name: "優劣對比型",
+                    pattern: "雖然B...然而相比之下 A 更...",
+                    example: "【技巧運用：優劣對比型】雖然**活動三(講座)**人數可達80人，**然而相比之下**，**活動一(參觀)**帶來的衝擊感強烈得多。講座較單向，而參觀能**親眼看到工場運作**，在**吸引力**上兩者是**截然不同**的。"
+                },
+                {
+                    name: "程度遞進型",
+                    pattern: "兩者皆可 + 但 A 更能 (比較級) + 原因",
+                    example: "【技巧運用：程度遞進型】雖然活動一和三都能增加認識，但**活動二(座談會)**的互動性**顯然更**高。因為它包含**小組模擬面試**和**分組交流**，學生能親自參與，這種**深度體驗**更符合**提升技能的學生需要**。"
+                },
+                {
+                    name: "取捨型",
+                    pattern: "與其 (B) + 不如 (A) + 核心價值",
+                    example: "【技巧運用：取捨型】**與其**選擇較被動的**活動三(講座)**，**不如**集中資源舉辦**活動二(座談會)**？雖然名額較少，但能透過**模擬面試**讓學生真正學到求職技巧，這在**學生需要**層面上才是**物有所值**。"
+                }
+            ],
+            quiz: [
+                { q: "雖然活動三講座人數多，但活動一參觀更具_____。", a: "震撼感", opts: ["震撼感", "沉悶感", "距離感"] },
+                { q: "活動二的_____和小組交流，互動性比講座高。", a: "模擬面試", opts: ["模擬面試", "聽講", "抄寫"] },
+                { q: "在學生需要這個標準上，實戰比聆聽_____。", a: "更勝一籌", opts: ["更勝一籌", "略遜一籌", "半斤八兩"] },
+                { q: "_____選擇被動的講座，不如辦互動的座談會。", a: "與其", opts: ["與其", "因為", "雖然"] }
+            ]
+        },
+        {
+            id: 3,
+            title: "技巧四：婉轉反對",
+            icon: "✋",
+            zombieFilter: "hue-rotate(270deg)", 
+            formula: "🛡️ 肯定意圖 (複述) + ⚠️ 保留詞 + 📉 指出痛點",
+            skills: [
+                {
+                    name: "可行性擔憂型",
+                    pattern: "肯定 + 在執行上值得商榷 / 有所保留",
+                    example: "【技巧運用：可行性擔憂型】**活動一(參觀)**當然理想，但對於**舉辦的可行性**，我**有所保留**。因為**名額只有25人**，而我們學校有大量中六學生，篩選誰去參加會很困難，也難以惠及大部分同學。"
+                },
+                {
+                    name: "成效質疑型",
+                    pattern: "理解 + 美中不足 / 只怕 + 吸引力不足",
+                    example: "【技巧運用：成效質疑型】**活動三(講座)**雖然可容納80人，但 **美中不足** 的是，**星期六上午**回校聽講座，學生意欲可能很低。**只怕** 到時出席率低，活動變得 **有名無實**。"
+                }
+            ],
+            quiz: [
+                { q: "活動一名額只有_____，難以惠及全校。", a: "25人", opts: ["25人", "100人", "全校"] },
+                { q: "活動三在_____舉行，擔心學生不想回校。", a: "星期六", opts: ["星期六", "星期一", "上課日"] },
+                { q: "對於名額太少的問題，我在可行性上_____。", a: "有所保留", opts: ["有所保留", "絕對支持", "毫不在意"] },
+                { q: "講座形式較單向，這是方案的_____。", a: "美中不足", opts: ["美中不足", "錦上添花", "神來之筆"] }
+            ]
+        },
+        {
+            id: 4,
+            title: "技巧五：澄清與修正",
+            icon: "🔧",
+            zombieFilter: "sepia(1)", 
+            formula: "🧐 禮貌澄清 + 📢 重申原意 + 🔗 連結標準",
+            skills: [
+                {
+                    name: "修正誤解",
+                    pattern: "不好意思，我想澄清一下...其實我意思是...",
+                    example: "【技巧運用：修正誤解】不好意思，可能我表達得不夠清晰。其實我並非反對舉辦『活動二』，我只是建議將『模擬面試』的時間延長，這樣才能真正滿足學生的需要，而不是反對整個活動。"
+                }
+            ],
+            quiz: [
+                { q: "可能我表達得不夠_____，我想補充一點。", a: "清晰", opts: ["清晰", "大聲", "快速"] },
+                { q: "其實我的_____並不是要取消活動，而是建議優化。", a: "原意", opts: ["原意", "錯誤", "藉口"] },
+                { q: "我想_____一下，我並非完全反對這方案。", a: "澄清", opts: ["澄清", "反悔", "隱瞞"] },
+                { q: "我並非_____活動二，而是建議分場次。", a: "反對", opts: ["反對", "討厭", "放棄"] }
+            ]
+        },
+        {
+            id: 5,
+            title: "技巧六：管理與拉回",
+            icon: "⚓",
+            zombieFilter: "invert(1)", 
+            formula: "⏳ 肯定發言 + 🚧 指出限制 (時間/離題) + 🔙 引導回核心",
+            skills: [
+                {
+                    name: "時間管理",
+                    pattern: "這一點很有趣，不過礙於時間所限...",
+                    example: "【技巧運用：時間管理】關於講座的紀念品**很有趣，不過**礙於時間所限，我們稍後再談。**當務之急**是先決定選擇哪一個活動形式，因為這才直接影響**舉辦的吸引力**。"
+                }
+            ],
+            quiz: [
+                { q: "討論紀念品似乎_____了，我們回到題目吧。", a: "走遠", opts: ["走遠", "正確", "深入"] },
+                { q: "_____是先決定活動形式，細節稍後再談。", a: "當務之急", opts: ["當務之急", "無關緊要", "最後一步"] },
+                { q: "礙於_____，我們不如先進行表決？", a: "時間", opts: ["時間", "心情", "天氣"] },
+                { q: "我們不應在細節上_____太多時間。", a: "糾纏", opts: ["糾纏", "享受", "慶祝"] }
+            ]
+        },
+        {
+            id: 6,
+            title: "技巧七：中段小結",
+            icon: "📝",
+            zombieFilter: "contrast(2)", 
+            formula: "📊 歸納已排除 + ❓ 指出未決事項 + 🗣️ 邀請討論",
+            skills: [
+                {
+                    name: "歸納進度",
+                    pattern: "整理一下...目前的進度是...話說回來...",
+                    example: "【技巧運用：歸納進度】**整理一下剛才的意見**，我們都認為**活動三（講座）**形式單向且時間不佳，已一致同意將其排除。**接下來**，我們主要在**活動一（參觀）**和**活動二（座談會）**這兩個方案中討論。大家覺得哪一個在**學生需要**上更全面？"
+                }
+            ],
+            quiz: [
+                { q: "_____剛才的意見，我們暫時排除了活動三。", a: "整理", opts: ["整理", "推翻", "無視"] },
+                { q: "目前的_____是，大家對排除講座有共識。", a: "進度", opts: ["進度", "心情", "幻想"] },
+                { q: "我們現在主要是在活動一和二之間_____。", a: "討論", opts: ["討論", "吵架", "遊戲"] },
+                { q: "大家對排除活動三已有_____。", a: "共識", opts: ["共識", "懷疑", "幻想"] }
+            ]
+        },
+        {
+            id: 7,
+            title: "技巧八：歸納總結",
+            icon: "🏁",
+            zombieFilter: "drop-shadow(0 0 5px gold)", 
+            formula: "🎬 標示結束 + ⚖️ 歸納優缺 (或確認共識) + 👋 後續/感謝",
+            skills: [
+                {
+                    name: "達成共識版",
+                    pattern: "綜上所述...我們一致認為...是不二之選",
+                    example: "【技巧運用：達成共識版】時間差不多了。**綜上所述**，我們小組一致認為『**活動二(師兄師姐座談會)**』是**不二之選**。第一，它包含**模擬面試**，切合**學生需要**；第二，在校內舉辦，且時間是**星期五下午**，**可行性**高；第三，校友分享具親切感，互動性強，有足夠**吸引力**。**我們就這樣決定吧！**"
+                },
+                {
+                    name: "未能達成共識版",
+                    pattern: "各有千秋...未能達成共識...留待下次再議",
+                    example: "【技巧運用：未能達成共識版】時間差不多了。我們發現活動二勝在互動實用，活動一勝在參觀體驗，兩者各有優勢，我們不如下次開會再討論。"
+                }
+            ],
+            quiz: [
+                { q: "兩個方案各有所長，實在_____。", a: "各有千秋", opts: ["各有千秋", "不堪一擊", "天差地遠"] },
+                { q: "綜上所述，活動二是我們唯一的_____。", a: "不二之選", opts: ["不二之選", "勉強接受", "後備方案"] },
+                { q: "我們就這樣_____吧！", a: "決定", opts: ["決定", "放棄", "吵架"] },
+                { q: "活動二在滿足學生需要方面_____。", a: "最全面", opts: ["最全面", "最落後", "最無聊"] }
+            ]
+        },
+        {
+            id: 8,
+            title: "詞彙練習室",
+            icon: "📖",
+            isVocab: true,
+            status: "開放中"
+        },
+        {
+            id: 9,
+            title: "短句訓練營",
+            icon: "💬",
+            isSentence: true,
+            status: "開放中"
+        },
+        {
+            id: 10,
+            title: "粵拼教室",
+            icon: "🔤",
+            isJyutping: true,
+            status: "開放中"
+        }
+    ];
+
+    const vocabData = [
+        { category: "三大考量", words: [
+            {t:"首要考量", j:"sau2 jiu3 haau2 loeng4"}, {t:"核心準則", j:"hat6 sam1 zeon2 zak1"}, {t:"關鍵因素", j:"gwaan1 gin6 jan1 sou3"},
+            {t:"評選指標", j:"ping4 syun2 zi2 biu1"}, {t:"取得平衡", j:"ceoi2 dak1 ping4 hang4"}, {t:"通過審視", j:"tung1 gwo3 sam2 si6"},
+            {t:"切合", j:"cit3 hap6"}, {t:"滿足", j:"mun5 zuk1"}
+        ]},
+        { category: "同意", words: [
+            {t:"不謀而合", j:"bat1 mau4 ji4 hap6"}, {t:"英雄所見略同", j:"jing1 hung4 so2 gin3 loek6 tung4"}, {t:"深有同感", j:"sam1 jau5 tung4 gam2"},
+            {t:"非常有見地", j:"fei1 soeng4 jau5 gin3 dei6"}, {t:"一針見血", j:"jat1 zam1 gin3 hyut3"}, {t:"明智之選", j:"ming4 zi3 zi1 syun2"}
+        ]},
+        { category: "補充", words: [
+            {t:"錦上添花", j:"gam2 soeng6 tim1 faa1"}, {t:"相輔相成", j:"soeng1 fu6 soeng1 sing4"}, {t:"如虎添翼", j:"jyu4 fu2 tim1 jik6"},
+            {t:"除此之外", j:"ceoi4 ci2 zi1 ngoi6"}, {t:"與此同時", j:"jyu5 ci2 tung4 si4"}
+        ]},
+        { category: "比較", words: [
+            {t:"相比之下", j:"soeng1 bei2 zi1 haa6"}, {t:"相較而言", j:"soeng1 gaau3 ji4 jin4"}, {t:"相對於", j:"soeng1 deoi3 jyu1"},
+            {t:"略遜一籌", j:"loek6 seon3 jat1 cau4"}, {t:"更勝一籌", j:"gang3 sing3 jat1 cau4"}, {t:"截然不同", j:"zit6 jin4 bat1 tung4"},
+            {t:"與其……不如", j:"jyu5 kei4...bat1 jyu4"}, {t:"物有所值", j:"mat6 jau5 so2 zik6"}
+        ]},
+        { category: "特質描述", words: [
+            {t:"身臨其境", j:"san1 lam4 kei4 ging2"}, {t:"大開眼界", j:"daai6 hoi1 ngaan5 gaai3"}, {t:"紙上談兵", j:"zi2 soeng6 taam4 bing1"},
+            {t:"走馬看花", j:"zau2 maa5 hon3 faa1"}, {t:"切合需要", j:"cit3 hap6 seoi1 jiu3"}, {t:"行政繁複", j:"hang4 zing3 faan4 fuk1"}
+        ]},
+        { category: "反對與保留", words: [
+            {t:"值得商榷", j:"zik6 dak1 soeng1 kok3"}, {t:"有所保留", j:"jau5 so2 bou2 lau4"}, {t:"持保留態度", j:"ci4 bou2 lau4 taai3 dou6"},
+            {t:"美中不足", j:"mei5 zung1 bat1 zuk1"}, {t:"顧此失彼", j:"gu3 ci2 sat1 bei2"}, {t:"執行困難", j:"zap1 hang4 kwan3 naan4"}, {t:"有名無實", j:"jau5 ming4 mou4 sat6"}
+        ]},
+        { category: "管理與總結", words: [
+            {t:"礙於時間", j:"ngoi6 jyu1 si4 gaan3"}, {t:"當務之急", j:"dong1 mou6 zi1 gap1"}, {t:"各有千秋", j:"gok3 jau5 cin1 cau1"},
+            {t:"各有所長", j:"gok3 jau5 so2 coeng4"}, {t:"勢均力敵", j:"sai3 gwan1 lik6 dik6"}, {t:"未能達成共識", j:"mei6 nang4 daat6 sing4 gung6 sik1"}, {t:"不二之選", j:"bat1 ji6 zi1 syun2"}
+        ]}
+    ];
+
+    // UPDATED: Categorized Sentences in Cantonese with Jyutping
+    const sentenceCategories = [
+        {
+            title: "做出選擇 (Making Choices)",
+            sentences: [
+                {t:"我覺得呢個建議最好。", j:"ngo5 gok3 dak1 ni1 go3 gin3 ji5 zeoi3 hou2"},
+                {t:"我會揀活動二。", j:"ngo5 wui5 gaan2 wut6 dung6 ji6"},
+                {t:"經過考慮，我決定支持方案A。", j:"ging1 gwo3 haau2 leoi6, ngo5 kyut3 ding6 zi1 ci4 fong1 on3 A"},
+                {t:"雖然方案B唔錯，但我都係傾向方案C。", j:"seoi1 jin4 fong1 on3 B m4 co3, daan6 ngo5 dou1 hai6 king1 hoeng3 fong1 on3 C"},
+                {t:"我認為方案A最適合我哋嘅情況。", j:"ngo5 jing6 wai4 fong1 on3 A zeoi3 sik1 hap6 ngo5 dei6 ge3 cing4 fong3"}
+            ]
+        },
+        {
+            title: "進行比較 (Comparing)",
+            sentences: [
+                {t:"比較之下，其實活動二更加好。", j:"bei2 gaau3 zi1 haa6, kei4 sat6 wut6 dung6 ji6 gang3 gaa1 hou2"},
+                {t:"方案A喺可行性方面勝一籌。", j:"fong1 on3 A hai2 ho2 hang4 sing3 fong1 min6 sing3 jat1 cau4"},
+                {t:"與其揀方案B，不如揀方案C仲好。", j:"jyu5 kei4 gaan2 fong1 on3 B, bat1 jyu4 gaan2 fong1 on3 C zung6 hou2"},
+                {t:"方案A嘅吸引力顯然比方案B大。", j:"fong1 on3 A ge3 kap1 jan5 lik6 hin2 jin4 bei2 fong1 on3 B daai6"},
+                {t:"雖然兩個都好，但方案A更切合需要。", j:"seoi1 jin4 loeng5 go3 dou1 hou2, daan6 fong1 on3 A gang3 cit3 hap6 seoi1 jiu3"}
+            ]
+        },
+        {
+            title: "表達贊成 (Agreeing)",
+            sentences: [
+                {t:"我同意你嘅講法。", j:"ngo5 tung4 ji3 nei5 ge3 gong2 faat3"},
+                {t:"我覺得你講得好有道理。", j:"ngo5 gok3 dak1 nei5 gong2 dak1 hou2 jau5 dou6 lei5"},
+                {t:"我都係咁諗。", j:"ngo5 dou1 hai6 gam2 nam2"},
+                {t:"呢個建議真係唔錯，我非常支持。", j:"ni1 go3 gin3 ji5 zan1 hai6 m4 co3, ngo5 fei1 soeng4 zi1 ci4"},
+                {t:"無錯，你講中咗重點。", j:"mou4 co3, nei5 gong2 zung3 zo2 zung6 dim2"}
+            ]
+        },
+        {
+            title: "表達反對 (Disagreeing)",
+            sentences: [
+                {t:"對於呢一點，我有啲保留。", j:"deoi3 jyu1 ni1 jat1 dim2, ngo5 jau5 di1 bou2 lau4"},
+                {t:"我覺得呢個方案未必行得通。", j:"ngo5 gok3 dak1 ni1 go3 fong1 on3 mei6 bit1 hang4 dak1 tung1"},
+                {t:"雖然出發點好，但執行上有困難。", j:"seoi1 jin4 ceot1 faat3 dim2 hou2, daan6 zap1 hang4 soeng6 jau5 kwan3 naan4"},
+                {t:"我唔係好同意呢個觀點。", j:"ngo5 m4 hai6 hou2 tung4 ji3 ni1 go3 gun1 dim2"},
+                {t:"我擔心咁樣做會有反效果。", j:"ngo5 daam1 sam1 gam2 joeng2 zou6 wui5 jau5 faan2 haau6 gwo2"}
+            ]
+        },
+        {
+            title: "澄清與其他 (Clarifying & Others)",
+            sentences: [
+                {t:"我想澄清番我嘅意思。", j:"ngo5 soeng2 cing4 cing1 faan1 ngo5 ge3 ji3 si1"},
+                {t:"其實我唔係反對，只係想補充。", j:"kei4 sat6 ngo5 m4 hai6 faan2 deoi3, zi2 hai6 soeng2 bou2 cung1"},
+                {t:"不如我哋討論咗活動形式先？", j:"bat1 jyu4 ngo5 dei6 tou2 leon6 zo2 wut6 dung6 jing4 sik1 sin1"},
+                {t:"總括嚟講，我哋決定揀呢個方案。", j:"zung2 kut3 lei4 gong2, ngo5 dei6 kyut3 ding6 gaan2 ni1 go3 fong1 on3"},
+                {t:"時間唔多，我哋要快啲決定。", j:"si4 gaan3 m4 do1, ngo5 dei6 jiu3 faai3 di1 kyut3 ding6"}
+            ]
+        }
+    ];
+
+    // Jyutping Data - Full List with Examples and 'n' correction
+    const jyutpingData = {
+        tones: ["詩 (si1)", "史 (si2)", "試 (si3)", "時 (si4)", "市 (si5)", "事 (si6)", "色 (sik1)", "錫 (sek3)", "食 (sik6)"],
+        initials: [
+            {code:"b", char:"波 (bo1)", examples:["爸爸 (baa1 baa1)", "巴士 (baa1 si2)"]},
+            {code:"p", char:"婆 (po4)", examples:["批評 (pai1 ping4)", "婆婆 (po4 po4)"]},
+            {code:"m", char:"摸 (mo2)", examples:["媽媽 (maa1 maa1)", "美滿 (mei5 mun5)"]},
+            {code:"f", char:"科 (fo1)", examples:["方法 (fong1 faat3)", "非法 (fei1 faat3)"]},
+            {code:"d", char:"多 (do1)", examples:["到達 (dou3 daat6)", "弟弟 (dai4 dai2)"]},
+            {code:"t", char:"拖 (to1)", examples:["探討 (taam3 tou2)", "天天 (tin1 tin1)"]},
+            {code:"n", char:"那 (naa5)", examples:["男女 (naam4 neoi5)", "南方 (naam4 fong1)"]}, // Changed '牛奶' to '南方'
+            {code:"l", char:"羅 (lo4)", examples:["力量 (lik6 loeng4)", "來到 (loi4 dou3)"]},
+            {code:"g", char:"家 (gaa1)", examples:["家居 (gaa1 geoi1)", "感覺 (gam2 gok3)"]},
+            {code:"k", char:"卡 (kaa1)", examples:["祈求 (kei4 kau4)", "困難 (kwan3 naan4)"]},
+            {code:"ng", char:"牙 (ngaa4)", examples:["牙科 (ngaa4 fo1)", "硬幣 (ngaang6 bai6)"]},
+            {code:"h", char:"蝦 (haa1)", examples:["希望 (hei1 mong6)", "好奇 (hou3 kei4)"]},
+            {code:"gw", char:"瓜 (gwaa1)", examples:["廣闊 (gwong2 fut3)", "骨骼 (gwat1 gaak3)"]},
+            {code:"kw", char:"夸 (kwaa1)", examples:["規矩 (kwai1 geoi2)", "群眾 (kwan4 zung3)"]},
+            {code:"w", char:"蛙 (waa1)", examples:["威脅 (wai1 hip3)", "弘揚 (wang4 joeng4)"]},
+            {code:"z", char:"支 (zi1)", examples:["在此 (zoi6 ci2)", "支持 (zi1 ci4)"]},
+            {code:"c", char:"雌 (ci1)", examples:["草叢 (cou2 cung4)", "猜測 (caai1 caak1)"]},
+            {code:"s", char:"思 (si1)", examples:["宿舍 (suk1 se3)", "思想 (si1 soeng2)"]},
+            {code:"j", char:"衣 (ji1)", examples:["爺爺 (je4 je4)", "忍耐 (jan2 noi6)"]}
+        ],
+        finals: [
+            {code:"aa", char:"沙 (saa1)", examples:["花灑 (faa1 saa2)", "媽媽 (maa1 maa1)"]},
+            {code:"aai", char:"拉 (laai1)", examples:["偉大 (wai5 daai6)", "了解 (liu5 gaai2)"]},
+            {code:"ai", char:"西 (sai1)", examples:["睇戲 (tai2 hei3)", "雞蛋 (gai1 daan2)"]}, // Short a
+            {code:"aau", char:"教 (gaau1)", examples:["教導 (gaau3 dou6)", "比較 (bei2 gaau3)"]},
+            {code:"au", char:"歐 (au1)", examples:["歐洲 (au1 zau1)", "偷懶 (tau1 laan5)"]}, // Short a
+            {code:"aam", char:"三 (saam1)", examples:["承擔 (sing4 daam1)", "貪心 (taam1 sam1)"]},
+            {code:"am", char:"心 (sam1)", examples:["森林 (sam1 lam4)", "擔心 (daam1 sam1)"]}, // Short a
+            {code:"aan", char:"山 (saan1)", examples:["燦爛 (caan3 laan6)", "簡單 (gaan2 daan1)"]},
+            {code:"an", char:"新 (san1)", examples:["艱辛 (gaan1 san1)", "殷勤 (jan1 kan4)"]}, // Short a
+            {code:"aang", char:"生 (saang1)", examples:["生猛 (saang1 maang5)", "更硬 (gang3 ngaang6)"]},
+            {code:"ang", char:"燈 (dang1)", examples:["幸運 (hang6 wan6)", "平等 (ping4 dang2)"]}, // Short a
+            {code:"aap", char:"鴨 (aap3)", examples:["鴨什 (aap3 zap6)", "邋遢 (laap6 taap3)"]},
+            {code:"ap", char:"急 (gap1)", examples:["級別 (kap1 bit6)", "粒粒 (lap1 lap1)"]}, // Short a
+            {code:"aat", char:"七 (cat1)", examples:["發達 (faat3 daat6)", "八達 (baat3 daat6)"]},
+            {code:"at", char:"不 (bat1)", examples:["物質 (mat6 zat1)", "筆試 (bat1 si3)"]}, // Short a
+            {code:"aak", char:"百 (baak3)", examples:["白白 (baak6 baak6)", "拍拍 (paak3 paak3)"]},
+            {code:"ak", char:"北 (bak1)", examples:["規則 (kwai1 zak1)", "北方 (bak1 fong1)"]}, // Short a
+            {code:"i", char:"詩 (si1)", examples:["自私 (zi6 si1)", "支持 (zi1 ci4)"]},
+            {code:"iu", char:"少 (siu3)", examples:["需要 (seoi1 jiu3)", "照耀 (ziu3 jiu6)"]},
+            {code:"im", char:"閃 (sim2)", examples:["漸漸 (zim6 zim6)", "閃閃 (sim2 sim2)"]},
+            {code:"in", char:"先 (sin1)", examples:["新鮮 (san1 sin1)", "天天 (tin1 tin1)"]},
+            {code:"ing", char:"星 (sing1)", examples:["星星 (sing1 sing1)", "勝景 (sing3 ging2)"]}, 
+            {code:"ip", char:"攝 (sip3)", examples:["摺疊 (zip3 dip6)", "接納 (zip3 naap6)"]},
+            {code:"it", char:"洩 (sit3)", examples:["清潔 (cing1 git3)", "熱切 (jit6 cit3)"]},
+            {code:"ik", char:"色 (sik1)", examples:["積極 (zik1 gik6)", "惜食 (sik1 sik6)"]},
+            {code:"u", char:"夫 (fu1)", examples:["工夫 (gung1 fu1)", "呼籲 (fu1 jyu6)"]},
+            {code:"ui", char:"杯 (bui1)", examples:["配對 (pui3 deoi3)", "面對 (min6 deoi3)"]},
+            {code:"un", char:"搬 (bun1)", examples:["搬運 (bun1 wan6)", "歡樂 (fun1 lok6)"]},
+            {code:"ung", char:"風 (fung1)", examples:["東風 (dung1 fung1)", "總共 (zung2 gung6)"]},
+            {code:"ut", char:"闊 (fut3)", examples:["寬闊 (fun1 fut3)", "潑辣 (put3 laat6)"]},
+            {code:"uk", char:"福 (fuk1)", examples:["祝福 (zuk1 fuk1)", "叔叔 (suk1 suk1)"]},
+            {code:"e", char:"些 (se1)", examples:["捨棄 (se2 hei3)", "車費 (ce1 fai3)"]},
+            {code:"ei", char:"四 (sei3)", examples:["是非 (si6 fei1)", "備其 (bei6 kei4)"]},
+            {code:"eng", char:"鏡 (geng3)", examples:["驚醒 (ging1 sing2)", "聽命 (teng1 ming6)"]},
+            {code:"ek", char:"石 (sek6)", examples:["錫錫 (sek3 sek3)", "隻隻 (zek3 zek3)"]},
+            {code:"o", char:"哥 (go1)", examples:["哥哥 (go1 go1)", "初哥 (co1 go1)"]},
+            {code:"oi", char:"愛 (oi3)", examples:["愛戴 (oi3 daai3)", "耐力 (noi6 lik6)"]},
+            {code:"ou", char:"高 (gou1)", examples:["高傲 (gou1 ngou6)", "糟糕 (zou1 gou1)"]},
+            {code:"on", char:"安 (on1)", examples:["安康 (on1 hong1)", "趕看 (gon2 hon3)"]},
+            {code:"ong", char:"康 (hong1)", examples:["康莊 (hong1 zong1)", "骯髒 (ong1 zong1)"]},
+            {code:"ot", char:"葛 (got3)", examples:["葛根 (got3 gan1)", "喝喝 (hot3 hot3)"]},
+            {code:"ok", char:"國 (gwok3)", examples:["各國 (gok3 gwok3)", "落幕 (lok6 mok6)"]},
+            {code:"yu", char:"書 (syu1)", examples:["輸贏 (syu1 jeng4)", "處處 (cyu3 cyu3)"]},
+            {code:"yun", char:"孫 (syun1)", examples:["勸喻 (hyun3 jyu6)", "算盤 (syun3 pun4)"]},
+            {code:"yut", char:"雪 (syut3)", examples:["雪月 (syut3 jyut6)", "缺席 (kyut3 zik6)"]},
+            {code:"oe", char:"靴 (hoe1)", examples:["朵朵 (doe2 doe2)", "靴子 (hoe1 zi2)"]},
+            {code:"oeng", char:"想 (soeng2)", examples:["想像 (soeng2 zoeng6)", "正常 (zing3 soeng4)"]},
+            {code:"oek", char:"腳 (goek3)", examples:["腳腳 (goek3 goek3)", "著落 (zoek6 lok6)"]},
+            {code:"eoi", char:"水 (seoi2)", examples:["去水 (heoi3 seoi2)", "只需 (zi2 seoi1)"]},
+            {code:"eon", char:"詢 (seon1)", examples:["詢問 (seon1 man6)", "津津 (zeon1 zeon1)"]},
+            {code:"eot", char:"摔 (seot1)", examples:["摔倒 (seot1 dou2)", "律率 (leot6 leot2)"]},
+            {code:"m", char:"唔 (m4)", examples:["唔係 (m4 hai6)", "唔該 (m4 goi1)"]},
+            {code:"ng", char:"吳 (ng4)", examples:["五五 (ng5 ng5)", "隊伍 (deoi6 ng5)"]}
+        ]
+    };
+
+    // --- VARIABLES ---
+    let state = 'dashboard';
+    let focusIndex = 0;
+    let skillFocusIndex = 0;
+    let vocabFocusIndex = 0;
+    let sentenceFocusIndex = 0;
+    let jpFocusIndex = 0;
+    let gameTargetIndex = 0;
+
+    let currentScore = 0;
+    let currentSceneIndex = 0;
+    let currentQuestionIndex = 0;
+    let gameScores = Array(11).fill(0);
+    let sceneCompleted = Array(11).fill(false);
+    let isGameActive = false;
+    let gameLoopId = null;
+    let zombies = []; 
+
+    // --- DOM REFERENCES ---
+    const dashboard = document.getElementById('dashboard');
+    const learningScene = document.getElementById('learning-scene');
+    const vocabScene = document.getElementById('vocab-scene');
+    const sentenceScene = document.getElementById('sentence-scene');
+    const jyutpingScene = document.getElementById('jyutping-scene');
+    const gameInterface = document.getElementById('game-interface');
+    const resultScreen = document.getElementById('result-screen');
+    const scoreDisplay = document.querySelector('.score-container');
+    const statusDisplay = document.getElementById('game-status');
+    const startBtn = document.getElementById('start-btn');
+    const vocabContainer = document.getElementById('vocab-container');
+    const sentenceContainer = document.getElementById('sentence-container');
+    const jpContainer = document.getElementById('jyutping-container');
+    const targetContainer = document.getElementById('target-container');
+
+    // --- INIT ---
+    window.onload = function() {
+        initDashboard();
+    };
+
+    // --- INPUT HANDLING ---
+    function handleInput(input) {
+        if (state === 'dashboard') {
+            if (input === 'RIGHT') focusIndex = (focusIndex + 1) % scenesData.length;
+            if (input === 'LEFT') focusIndex = (focusIndex - 1 + scenesData.length) % scenesData.length;
+            if (input === 'DOWN') focusIndex = Math.min(focusIndex + 4, scenesData.length - 1); 
+            if (input === 'UP') focusIndex = Math.max(focusIndex - 4, 0);
+            if (input === 'A') {
+                if (scenesData[focusIndex].isVocab) openVocabScene();
+                else if (scenesData[focusIndex].isSentence) openSentenceScene();
+                else if (scenesData[focusIndex].isJyutping) openJyutpingScene();
+                else openScene(focusIndex);
+            }
+            renderDashboard();
+        } 
+        else if (state === 'learning') {
+            const skills = scenesData[currentSceneIndex].skills;
+            if (input === 'DOWN' || input === 'RIGHT') {
+                if(skillFocusIndex < skills.length) skillFocusIndex++;
+            }
+            if (input === 'UP' || input === 'LEFT') {
+                if(skillFocusIndex > 0) skillFocusIndex--;
+            }
+            if (input === 'A') {
+                if(skillFocusIndex < skills.length) showExample(skills[skillFocusIndex]);
+                else startShooterGame();
+            }
+            if (input === 'B') goHome();
+            renderLearningFocus();
+        }
+        else if (state === 'vocab') {
+            const allBtns = document.querySelectorAll('.vocab-btn');
+            if (input === 'RIGHT') vocabFocusIndex = (vocabFocusIndex + 1) % allBtns.length;
+            if (input === 'LEFT') vocabFocusIndex = (vocabFocusIndex - 1 + allBtns.length) % allBtns.length;
+            if (input === 'DOWN') vocabFocusIndex = Math.min(vocabFocusIndex + 4, allBtns.length - 1);
+            if (input === 'UP') vocabFocusIndex = Math.max(vocabFocusIndex - 4, 0);
+            if (input === 'A') allBtns[vocabFocusIndex].click();
+            if (input === 'B') goHome();
+            renderVocabFocus();
+        }
+        else if (state === 'sentence') {
+            const allBtns = document.querySelectorAll('.sentence-btn');
+            if (input === 'DOWN') sentenceFocusIndex = Math.min(sentenceFocusIndex + 1, allBtns.length - 1);
+            if (input === 'UP') sentenceFocusIndex = Math.max(sentenceFocusIndex - 1, 0);
+            if (input === 'A') allBtns[sentenceFocusIndex].click();
+            if (input === 'B') goHome();
+            renderSentenceFocus();
+        }
+        else if (state === 'jyutping') {
+            const allBtns = document.querySelectorAll('.jp-btn');
+            if (input === 'RIGHT') jpFocusIndex = (jpFocusIndex + 1) % allBtns.length;
+            if (input === 'LEFT') jpFocusIndex = (jpFocusIndex - 1 + allBtns.length) % allBtns.length;
+            if (input === 'DOWN') jpFocusIndex = Math.min(jpFocusIndex + 4, allBtns.length - 1);
+            if (input === 'UP') jpFocusIndex = Math.max(jpFocusIndex - 4, 0);
+            if (input === 'A') allBtns[jpFocusIndex].click();
+            if (input === 'B') goHome();
+            renderJPFocus();
+        }
+        else if (state === 'playing') {
+            const targets = document.querySelectorAll('.zombie-target');
+            if (targets.length === 0) return;
+
+            if (input === 'RIGHT') {
+                gameTargetIndex = (gameTargetIndex + 1) % targets.length;
+            }
+            if (input === 'LEFT') {
+                gameTargetIndex = (gameTargetIndex - 1 + targets.length) % targets.length;
+            }
+            if (input === 'A') {
+                targets[gameTargetIndex].click();
+                gameTargetIndex = 0; 
+            }
+            if (input === 'B') {
+               if(confirm("確定要放棄本關卡嗎？")) goHome(); 
+            }
+            renderGameTarget();
+        }
+        else if (state === 'result') {
+            if (input === 'A' || input === 'B') goHome();
+        }
+    }
+
+    document.addEventListener('keydown', (e) => {
+        switch(e.key) {
+            case 'ArrowUp': handleInput('UP'); break;
+            case 'ArrowDown': handleInput('DOWN'); break;
+            case 'ArrowLeft': handleInput('LEFT'); break;
+            case 'ArrowRight': handleInput('RIGHT'); break;
+            case 'Enter': case 'z': case 'Z': handleInput('A'); break;
+            case 'Escape': case 'x': case 'X': handleInput('B'); break;
+        }
+    });
+
+    // --- DASHBOARD ---
+    function initDashboard() {
+        state = 'dashboard';
+        renderDashboard();
+        learningScene.style.display = 'none';
+        vocabScene.style.display = 'none';
+        sentenceScene.style.display = 'none';
+        jyutpingScene.style.display = 'none';
+        gameInterface.style.display = 'none';
+        resultScreen.style.display = 'none';
+        dashboard.style.display = 'grid';
+        statusDisplay.style.display = 'none';
+        cancelAnimationFrame(gameLoopId);
+    }
+
+    function renderDashboard() {
+        dashboard.innerHTML = '';
+        scenesData.forEach((scene, index) => {
+            const card = document.createElement('div');
+            card.className = `game-card ${sceneCompleted[index] ? 'completed' : ''} ${index === focusIndex ? 'focused' : ''}`;
+            card.onclick = () => { 
+                focusIndex = index; 
+                if(scene.isVocab) openVocabScene(); 
+                else if(scene.isSentence) openSentenceScene();
+                else if(scene.isJyutping) openJyutpingScene();
+                else openScene(index); 
+            };
+            card.innerHTML = `
+                <div class="card-icon">${scene.icon}</div>
+                <div class="card-title">${scene.title}</div>
+                <div class="card-status">${(scene.isVocab||scene.isSentence||scene.isJyutping) ? '開放中' : (sceneCompleted[index] ? '已完成' : '未完成')}</div>
+                <div class="card-trophy">🏆</div>
+            `;
+            dashboard.appendChild(card);
+        });
+    }
+
+    // --- LEARNING SCENE ---
+    function openScene(index) {
+        state = 'learning';
+        currentSceneIndex = index;
+        skillFocusIndex = 0;
+        
+        dashboard.style.display = 'none';
+        learningScene.style.display = 'block';
+        
+        document.getElementById('scene-title').innerText = scenesData[index].title;
+        document.getElementById('scene-formula').innerText = scenesData[index].formula;
+        
+        const btnContainer = document.getElementById('skill-buttons');
+        btnContainer.innerHTML = '';
+        
+        scenesData[index].skills.forEach((skill, i) => {
+            const btn = document.createElement('div');
+            btn.className = 'skill-btn';
+            btn.innerText = skill.name;
+            btn.id = `skill-${i}`;
+            btn.onclick = () => { skillFocusIndex = i; showExample(skill); renderLearningFocus(); };
+            btnContainer.appendChild(btn);
+        });
+
+        document.getElementById('example-content').innerHTML = '<p>👈 請使用方向鍵選擇技能，按 A 鍵學習</p>';
+        renderLearningFocus();
+    }
+
+    function renderLearningFocus() {
+        document.querySelectorAll('.skill-btn').forEach(b => b.classList.remove('focused'));
+        startBtn.classList.remove('focused');
+        const skills = scenesData[currentSceneIndex].skills;
+        if (skillFocusIndex < skills.length) {
+            document.getElementById(`skill-${skillFocusIndex}`).classList.add('focused');
+        } else {
+            startBtn.classList.add('focused');
+        }
+    }
+
+    function showExample(skill) {
+        const display = document.getElementById('example-content');
+        const formattedExample = skill.example.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        display.innerHTML = `
+            <div style="color:var(--switch-blue); margin-bottom:5px;"><strong>句式：</strong>${skill.pattern}</div>
+            <div style="line-height:1.6;"><strong>實戰示範：</strong><br>${formattedExample}</div>
+        `;
+    }
+
+    // --- VOCAB SCENE ---
+    function openVocabScene() {
+        state = 'vocab';
+        dashboard.style.display = 'none';
+        vocabScene.style.display = 'block';
+        vocabContainer.innerHTML = '';
+        vocabFocusIndex = 0;
+
+        let btnIndex = 0;
+        vocabData.forEach(cat => {
+            const catHeader = document.createElement('div');
+            catHeader.className = 'vocab-category';
+            catHeader.innerText = cat.category;
+            vocabContainer.appendChild(catHeader);
+
+            cat.words.forEach(wordObj => {
+                const btn = document.createElement('div');
+                btn.className = 'vocab-btn';
+                // wordObj is {t: "text", j: "jyutping"}
+                btn.innerHTML = `<div class="vocab-text">${wordObj.t}</div><div class="vocab-jp">${wordObj.j}</div>`;
+                const myIndex = btnIndex++;
+                btn.id = `vocab-${myIndex}`;
+                btn.onclick = () => { vocabFocusIndex = myIndex; speak(wordObj.t); renderVocabFocus(); };
+                vocabContainer.appendChild(btn);
+            });
+        });
+        renderVocabFocus();
+    }
+
+    function renderVocabFocus() {
+        document.querySelectorAll('.vocab-btn').forEach(b => b.classList.remove('focused'));
+        const target = document.getElementById(`vocab-${vocabFocusIndex}`);
+        if(target) target.classList.add('focused');
+    }
+
+    // --- SENTENCE SCENE ---
+    function openSentenceScene() {
+        state = 'sentence';
+        dashboard.style.display = 'none';
+        sentenceScene.style.display = 'block';
+        sentenceContainer.innerHTML = '';
+        sentenceFocusIndex = 0;
+        let sBtnIndex = 0;
+
+        sentenceCategories.forEach(cat => {
+            const catHeader = document.createElement('div');
+            catHeader.className = 'sentence-category';
+            catHeader.innerText = cat.title;
+            sentenceContainer.appendChild(catHeader);
+
+            cat.sentences.forEach(obj => {
+                const btn = document.createElement('div');
+                btn.className = 'sentence-btn';
+                // obj has {t, j}
+                btn.innerHTML = `<div class="sent-text">${obj.t}</div><div class="sent-jp">${obj.j}</div>`;
+                const myIndex = sBtnIndex++;
+                btn.id = `sentence-${myIndex}`;
+                btn.onclick = () => { sentenceFocusIndex = myIndex; speak(obj.t); renderSentenceFocus(); };
+                sentenceContainer.appendChild(btn);
+            });
+        });
+        renderSentenceFocus();
+    }
+
+    function renderSentenceFocus() {
+        document.querySelectorAll('.sentence-btn').forEach(b => b.classList.remove('focused'));
+        const target = document.getElementById(`sentence-${sentenceFocusIndex}`);
+        if(target) {
+            target.classList.add('focused');
+            target.scrollIntoView({behavior: "smooth", block: "center"});
+        }
+    }
+
+    // --- JYUTPING SCENE ---
+    function openJyutpingScene() {
+        state = 'jyutping';
+        dashboard.style.display = 'none';
+        jyutpingScene.style.display = 'block';
+        jpContainer.innerHTML = '';
+        jpFocusIndex = 0;
+        let btnIndex = 0;
+
+        // Render Tones
+        const toneHeader = document.createElement('div');
+        toneHeader.className = 'jp-section-title';
+        toneHeader.innerText = '九聲六調';
+        jpContainer.appendChild(toneHeader);
+        const toneGrid = document.createElement('div');
+        toneGrid.className = 'jp-grid';
+        jyutpingData.tones.forEach(item => {
+            const btn = createJPBtn(item, btnIndex++);
+            toneGrid.appendChild(btn);
+        });
+        jpContainer.appendChild(toneGrid);
+
+        // Render Initials
+        const initHeader = document.createElement('div');
+        initHeader.className = 'jp-section-title';
+        initHeader.innerText = '聲母 (Initials)';
+        jpContainer.appendChild(initHeader);
+        const initGrid = document.createElement('div');
+        initGrid.className = 'jp-grid';
+        jyutpingData.initials.forEach(item => {
+            const btn = createJPBtn(item, btnIndex++);
+            initGrid.appendChild(btn);
+        });
+        jpContainer.appendChild(initGrid);
+
+        // Render Finals
+        const finalHeader = document.createElement('div');
+        finalHeader.className = 'jp-section-title';
+        finalHeader.innerText = '韻母 (Finals - 部份)';
+        jpContainer.appendChild(finalHeader);
+        const finalGrid = document.createElement('div');
+        finalGrid.className = 'jp-grid';
+        jyutpingData.finals.forEach(item => {
+            const btn = createJPBtn(item, btnIndex++);
+            finalGrid.appendChild(btn);
+        });
+        jpContainer.appendChild(finalGrid);
+
+        renderJPFocus();
+    }
+
+    function createJPBtn(item, index) {
+        const btn = document.createElement('div');
+        btn.className = 'jp-btn';
+        btn.id = `jp-${index}`;
+        
+        let displaySymbol = '';
+        let displayChar = '';
+        let speakWord = '';
+        let examplesHTML = '';
+
+        if (typeof item === 'object') {
+            // Full Object with examples
+            displaySymbol = item.code;
+            displayChar = item.char;
+            speakWord = item.char.split(' ')[0];
+            
+            if(item.examples && item.examples.length > 0) {
+                examplesHTML = `<div class="jp-examples-box">`;
+                item.examples.forEach(ex => {
+                    examplesHTML += `<span class="jp-ex-item">${ex}</span>`;
+                });
+                examplesHTML += `</div>`;
+            }
+
+        } else {
+            // Simple String (Tones)
+            let parts = item.split(' ');
+            displayChar = parts[0]; 
+            displaySymbol = parts[1].replace(/[()]/g, '');
+            speakWord = displayChar;
+        }
+
+        btn.innerHTML = `
+            <div class="jp-header">
+                <span class="jp-symbol">${displaySymbol}</span>
+                <div class="jp-word">${displayChar}</div>
+            </div>
+            ${examplesHTML}
+        `;
+        
+        btn.onclick = () => { jpFocusIndex = index; speak(speakWord); renderJPFocus(); };
+        return btn;
+    }
+
+    function renderJPFocus() {
+        document.querySelectorAll('.jp-btn').forEach(b => b.classList.remove('focused'));
+        const target = document.getElementById(`jp-${jpFocusIndex}`);
+        if(target) {
+            target.classList.add('focused');
+            target.scrollIntoView({behavior: "smooth", block: "center"});
+        }
+    }
+
+    function speak(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); 
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'zh-HK'; // Cantonese
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        } else {
+            alert("您的瀏覽器不支援語音功能");
+        }
+    }
+
+    function goHome() { initDashboard(); }
+
+    // --- GAME LOGIC (SHOOTER) ---
+    function startShooterGame() {
+        state = 'playing';
+        gameScores[currentSceneIndex] = 0; 
+        currentQuestionIndex = 0;
+        gameTargetIndex = 0;
+        isGameActive = true;
+
+        learningScene.style.display = 'none';
+        gameInterface.style.display = 'block';
+        
+        statusDisplay.style.display = 'block';
+        updateScore();
+        loadQuestion();
+        
+        // Start Loop
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
+    }
+
+    function updateScore() {
+        scoreDisplay.innerText = `得分: ${gameScores[currentSceneIndex]}`;
+    }
+
+    function loadQuestion() {
+        const scene = scenesData[currentSceneIndex];
+        if (currentQuestionIndex >= scene.quiz.length) {
+            finishScene();
+            return;
+        }
+
+        const qData = scene.quiz[currentQuestionIndex];
+        document.getElementById('game-question').innerText = `題目 ${currentQuestionIndex + 1}/${scene.quiz.length}: ${qData.q}`;
+
+        targetContainer.innerHTML = '';
+        gameTargetIndex = 0;
+        zombies = []; // Reset zombie tracker
+
+        const options = [...qData.opts].sort(() => Math.random() - 0.5);
+
+        options.forEach((opt, i) => {
+            const target = document.createElement('div');
+            target.className = 'zombie-target';
+            
+            // Random horizontal pos
+            const xPos = (10 + (i * 25) + Math.random() * 5); 
+            // Random start vertical pos
+            const yPos = -20 - (Math.random() * 50); 
+            const speed = 0.05 + (Math.random() * 0.05); // Speed multiplier
+
+            target.style.left = xPos + '%';
+            target.style.top = yPos + '%';
+            
+            // Apply Scene Specific Filter to Zombie Head
+            target.style.filter = scene.zombieFilter;
+
+            target.innerHTML = `
+                <div class="zombie-head">🧟</div>
+                <div class="zombie-label">${opt}</div>
+            `;
+            
+            target.onclick = (e) => {
+                if(!isGameActive) return;
+                gameTargetIndex = i;
+                renderGameTarget();
+                handleShot(opt === qData.a, target);
+            };
+            
+            targetContainer.appendChild(target);
+            
+            // Track zombie data
+            zombies.push({
+                element: target,
+                x: xPos,
+                y: yPos,
+                speed: speed,
+                isHit: false
+            });
+        });
+        
+        renderGameTarget();
+    }
+
+    let lastTime = 0;
+    function gameLoop(timestamp) {
+        if (!isGameActive) return;
+        const deltaTime = timestamp - lastTime;
+        lastTime = timestamp;
+
+        zombies.forEach(z => {
+            if(z.isHit) return;
+            z.y += z.speed * (deltaTime * 0.1); 
+            
+            // INFINITE FALLING: Reset to top if goes off bottom
+            if (z.y > 110) {
+                z.y = -30; 
+                z.x = Math.random() * 80 + 10; 
+                z.element.style.left = z.x + '%';
+            }
+            z.element.style.top = z.y + '%';
+        });
+
+        if (state === 'playing') {
+            gameLoopId = requestAnimationFrame(gameLoop);
+        }
+    }
+
+    function renderGameTarget() {
+        const targets = document.querySelectorAll('.zombie-target');
+        if(targets.length === 0) return;
+        targets.forEach(z => z.classList.remove('targeted'));
+        if(gameTargetIndex >= targets.length) gameTargetIndex = 0;
+        if(gameTargetIndex < 0) gameTargetIndex = targets.length -1;
+        targets[gameTargetIndex].classList.add('targeted');
+    }
+
+    function handleShot(isCorrect, element) {
+        const zombieData = zombies.find(z => z.element === element);
+        
+        const rect = element.getBoundingClientRect();
+        const bang = document.createElement('div');
+        bang.className = 'bang';
+        bang.innerText = isCorrect ? '⭕' : '❌';
+        bang.style.left = rect.left + 'px';
+        bang.style.top = rect.top + 'px';
+        document.body.appendChild(bang);
+        setTimeout(() => bang.remove(), 500);
+
+        if (isCorrect) {
+            playCorrectSound();
+            gameScores[currentSceneIndex] += 2;
+            element.style.opacity = '0';
+            element.style.transform = 'scale(0)';
+            if(zombieData) zombieData.isHit = true; 
+            
+            setTimeout(() => {
+                currentQuestionIndex++;
+                loadQuestion();
+                updateScore();
+            }, 500);
+        } else {
+            playWrongSound();
+            gameScores[currentSceneIndex] = Math.max(0, gameScores[currentSceneIndex] - 1);
+            gameInterface.classList.add('shake-screen');
+            setTimeout(() => gameInterface.classList.remove('shake-screen'), 400);
+            updateScore();
+        }
+    }
+
+    function finishScene() {
+        isGameActive = false;
+        cancelAnimationFrame(gameLoopId);
+        alert(`🎉 恭喜！本關卡結束，得分：${gameScores[currentSceneIndex]}`);
+        sceneCompleted[currentSceneIndex] = true;
+        
+        const completedCount = sceneCompleted.filter(Boolean).length;
+        const totalGameScenes = scenesData.length - 3; // 11 items, 3 are tools
+
+        if (completedCount >= totalGameScenes) {
+            showResultScreen();
+        } else {
+            goHome();
+        }
+    }
+
+    function showResultScreen() {
+        state = 'result';
+        gameInterface.style.display = 'none';
+        dashboard.style.display = 'none';
+        resultScreen.style.display = 'block';
+        statusDisplay.style.display = 'none';
+        
+        const tbody = document.getElementById('score-body');
+        tbody.innerHTML = '';
+        let total = 0;
+        
+        scenesData.forEach((scene, i) => {
+            if(scene.isVocab || scene.isSentence || scene.isJyutping) return;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${scene.title}</td>
+                <td>${sceneCompleted[i] ? '🏆' : '-'}</td>
+                <td>${gameScores[i]}</td>
+            `;
+            tbody.appendChild(tr);
+            total += gameScores[i];
+        });
+        
+        document.getElementById('total-score-display').innerText = `總分: ${total}`;
+    }
+
+</script>
+
+</body>
+</html>
